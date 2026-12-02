@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1017" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>DoughCraft — Dough Calculator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="editorial-shell">
+    <!-- Minimal Whisper-Quiet Top Nav -->
+    <header class="minimal-topbar">
+      <nav class="minimal-nav" role="tablist">
+        <button class="nav-tab active" data-tab="calculator" role="tab">Calculator</button>
+        <button class="nav-tab" data-tab="timeline" role="tab">
+          Timeline <span id="nav-timer-badge" class="badge-dot hidden">0</span>
+        </button>
+        <button class="nav-tab" data-tab="custom" role="tab">
+          Saved <span id="nav-custom-badge" class="badge-muted">0</span>
+        </button>
+        <button class="nav-tab" data-tab="log" role="tab">
+          Baker's Log <span id="nav-log-badge" class="badge-muted">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <button id="active-timer-pill" class="timer-pill hidden" title="Jump to active timers">
+          <span class="pulse-dot"></span>
+          <span id="active-timer-pill-text">00:00</span>
+        </button>
+        <button id="btn-open-import" class="util-btn util-btn-accent" title="Import a bread recipe from URL, text, or file">Import Recipe</button>
+        <button id="btn-temp-toggle" class="util-btn" title="Toggle °F / °C">°F</button>
+        <button id="btn-data-modal" class="util-btn" title="Backup, Restore & Network Links">Backup &amp; Links</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ==================== TAB 1: CALCULATOR ==================== -->
+      <section id="tab-calculator" class="tab-panel active">
+        <!-- Editorial Hero Headline -->
+        <div class="hero-header">
+          <h1 class="hero-title">Dough calculator<span class="accent-dot">.</span></h1>
+          <p class="hero-sub">Pick a style, set how much you want to make, and dial in your hydration. It weighs everything out for you.</p>
+        </div>
+
+        <!-- Category Selector (Compact Uppercase Monospace) -->
+        <div id="category-bar" class="cat-row"></div>
+
+        <!-- Style Preset Buttons (Crisp Flat Rectangular Buttons like Reference) -->
+        <div id="preset-strip" class="style-btn-row"></div>
+
+        <!-- Mode & Unit Micro-Bar -->
+        <div class="micro-controls-row">
+          <div class="micro-group" id="scale-mode-toggle">
+            <button class="micro-link active" data-mode="balls">Balls × Weight</button>
+            <span class="micro-sep">/</span>
+            <button class="micro-link" data-mode="totalWeight">Total Weight</button>
+            <span class="micro-sep">/</span>
+            <button class="micro-link" data-mode="flourWeight">Flour Weight</button>
+          </div>
+          <div class="micro-group" id="unit-toggle">
+            <button class="micro-link active" data-unit="g">Grams</button>
+            <span class="micro-sep">/</span>
+            <button class="micro-link" data-unit="oz">Ounces</button>
+            <span class="micro-sep">/</span>
+            <button class="micro-link" data-unit="cups">Cups</button>
+          </div>
+        </div>
+
+        <!-- Big Wide Stepper Boxes (Exact Reference Layout) -->
+        <div class="big-steppers-grid" id="scaling-inputs-balls">
+          <div class="big-stepper-col">
+            <label class="mono-label" for="input-ball-count">DOUGH BALLS / PIECES</label>
+            <div class="big-stepper-box">
+              <button class="big-step-btn" data-step="ballCount" data-delta="-1" aria-label="Decrease count">−</button>
+              <input type="number" id="input-ball-count" min="1" max="200" step="1" value="2" />
+              <button class="big-step-btn" data-step="ballCount" data-delta="1" aria-label="Increase count">+</button>
+            </div>
+          </div>
+          <div class="big-stepper-col">
+            <label class="mono-label" for="input-ball-weight">GRAMS PER BALL</label>
+            <div class="big-stepper-box">
+              <button class="big-step-btn" data-step="ballWeight" data-delta="-10" aria-label="Decrease weight">−</button>
+              <input type="number" id="input-ball-weight" min="10" max="5000" step="5" value="885" />
+              <button class="big-step-btn" data-step="ballWeight" data-delta="10" aria-label="Increase weight">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="big-steppers-grid single-col hidden" id="scaling-inputs-total">
+          <div class="big-stepper-col">
+            <label class="mono-label" for="input-total-weight">TOTAL DOUGH WEIGHT (G)</label>
+            <div class="big-stepper-box">
+              <button class="big-step-btn" data-step="totalWeight" data-delta="-50">−</button>
+              <input type="number" id="input-total-weight" min="50" max="50000" step="10" value="1000" />
+              <button class="big-step-btn" data-step="totalWeight" data-delta="50">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="big-steppers-grid single-col hidden" id="scaling-inputs-flour">
+          <div class="big-stepper-col">
+            <label class="mono-label" for="input-flour-weight">TOTAL FLOUR WEIGHT (G)</label>
+            <div class="big-stepper-box">
+              <button class="big-step-btn" data-step="flourWeight" data-delta="-50">−</button>
+              <input type="number" id="input-flour-weight" min="50" max="30000" step="10" value="500" />
+              <button class="big-step-btn" data-step="flourWeight" data-delta="50">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wide Tactile Hydration Slider (Exact Reference Style) -->
+        <div class="hydration-block" id="hydration-slider-block">
+          <div class="hydration-top">
+            <span class="mono-label">HYDRATION <span id="hud-hydration-sub" class="hyd-sub-note"></span></span>
+            <strong id="hud-hydration" class="hydration-big-val">75%</strong>
+          </div>
+          <div class="slider-track-wrap">
+            <input type="range" id="main-hydration-slider" class="editorial-slider" min="35" max="95" step="1" value="75" />
+          </div>
+          <div class="slider-ticks">
+            <span>55% Stiff</span>
+            <span>72% Sweet spot</span>
+            <span>90% Wet</span>
+          </div>
+        </div>
+
+        <div id="calc-warnings" class="warning-banner hidden"></div>
+
+        <!-- Bold Horizontal Divider Above Ledger -->
+        <hr class="ledger-divider" />
+
+        <!-- Subtle Context Strip (Active Starter Toggle / Clear Checks / Unit Note) -->
+        <div class="ledger-meta-bar">
+          <div class="ledger-meta-left">
+            <span id="active-recipe-title" class="ledger-recipe-name">Country Sourdough Boule</span>
+            <button type="button" id="btn-rename-active" class="micro-link" style="margin-left:8px;" title="Rename this recipe">rename</button>
+            <span id="active-recipe-modified" class="modified-tag hidden">MODIFIED</span>
+          </div>
+          <div class="ledger-meta-right">
+            <label id="active-starter-toggle-wrap" class="inline-check-toggle hidden">
+              <input type="checkbox" id="chk-active-starter" checked />
+              <span>Using active starter</span>
+            </label>
+            <button id="btn-clear-checks" class="micro-link">Clear checks</button>
+          </div>
+        </div>
+
+        <div id="unit-cups-note" class="cups-note hidden">
+          Volume uses ingredient-specific densities — switch to <strong>Grams</strong> for exact scale precision.
+        </div>
+
+        <!-- STEP 1: Make-Ahead Poolish / Biga / Fresh Levain (Only shown when creating a preferment) -->
+        <div id="sheet-preferment-section" class="ledger-stage hidden">
+          <div class="ledger-stage-head">
+            <span class="mono-label accent-label" id="sheet-pref-title">STEP 1 — MAKE POOLISH (NIGHT BEFORE)</span>
+            <p id="sheet-pref-instruction" class="stage-sub-note"></p>
+          </div>
+          <div id="sheet-preferment-rows" class="ingredient-ledger"></div>
+          <div class="ledger-stage-head" style="margin-top: 24px;">
+            <span class="mono-label accent-label" id="sheet-final-title">STEP 2 — FINAL DOUGH</span>
+          </div>
+        </div>
+
+        <!-- MAIN INGREDIENT LEDGER (Big, Ultra-Readable Weights) -->
+        <div id="sheet-final-rows" class="ingredient-ledger"></div>
+
+        <!-- Inline Quick Add Ingredient / Mix-In Bar (e.g. Jalapeño, Cheddar, Olives) -->
+        <div class="inline-add-wrap">
+          <button type="button" id="btn-toggle-quick-add" class="micro-link">+ Add ingredient / mix-in (cheese, jalapeños, herbs...)</button>
+          <div id="quick-add-drawer" class="quick-add-drawer hidden">
+            <div class="quick-mixin-chips">
+              <button type="button" class="mixin-chip" data-quick-mixin="Sharp Cheddar (cubed)" data-pct="20">+ Cheddar 20%</button>
+              <button type="button" class="mixin-chip" data-quick-mixin="Jalapeños (diced)" data-pct="12">+ Jalapeños 12%</button>
+              <button type="button" class="mixin-chip" data-quick-mixin="Roasted Garlic" data-pct="8">+ Roasted Garlic 8%</button>
+              <button type="button" class="mixin-chip" data-quick-mixin="Kalamata Olives" data-pct="15">+ Olives 15%</button>
+              <button type="button" class="mixin-chip" data-quick-mixin="Fresh Rosemary" data-pct="1.5">+ Rosemary 1.5%</button>
+              <button type="button" class="mixin-chip" data-quick-mixin="Toasted Walnuts" data-pct="15">+ Walnuts 15%</button>
+            </div>
+            <form id="form-quick-add-ing" class="quick-add-form">
+              <input type="text" id="quick-ing-name" placeholder="Ingredient name (e.g., Sharp Cheddar)" required />
+              <div class="pct-input-wrap" style="width: 96px;">
+                <input type="number" id="quick-ing-pct" min="0.1" max="200" step="0.5" value="15" required />
+                <span>%</span>
+              </div>
+              <button type="submit" class="btn-solid btn-xs">Add</button>
+              <button type="button" id="btn-close-quick-add" class="btn-outline btn-xs">Done</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Monospace Ledger Footer (e.g. "2 BALLS × 885G" ... "1,770G TOTAL") -->
+        <div class="ledger-footer">
+          <span id="ledger-footer-left" class="mono-label">2 BALLS × 885G</span>
+          <span id="ledger-footer-right" class="mono-label">1,770G TOTAL</span>
+        </div>
+
+        <!-- Editorial Callout Box (Like "Then wait." in the Reference!) -->
+        <div class="editorial-callout">
+          <p>
+            <strong class="callout-lead" id="callout-lead">Bake &amp; method.</strong>
+            <span id="callout-body"></span>
+          </p>
+          <div class="callout-meta">
+            <span id="active-oven-temp">🔥 475°F</span>
+            <span>•</span>
+            <span id="active-bake-surface">Preheated Dutch Oven</span>
+            <span>•</span>
+            <span id="hud-preferment-summary">Active Starter 20%</span>
+          </div>
+        </div>
+
+        <!-- Secondary Action Bar -->
+        <div class="action-bar-minimal">
+          <button id="btn-toggle-pricing" class="btn-outline">Pricing / What to Charge</button>
+          <button id="btn-toggle-editor" class="btn-outline">Customize Formula / Poolish</button>
+          <button id="btn-save-custom" class="btn-outline">Save Formula</button>
+          <button id="btn-log-this-bake" class="btn-outline">Log Bake</button>
+          <button id="btn-goto-timeline" class="btn-outline">Clock Schedule</button>
+        </div>
+
+        <!-- COLLAPSIBLE: Home Bakery Pricing Calculator -->
+        <div id="pricing-panel" class="editor-drawer hidden">
+          <div class="editor-drawer-head">
+            <div>
+              <h3 class="mono-label accent-label">WHAT TO CHARGE — HOME BAKERY PRICING</h3>
+              <p class="muted">Estimates your exact ingredient cost for this batch and suggests fair prices for friends, family, or local orders.</p>
+            </div>
+            <button id="btn-close-pricing" class="btn-outline btn-xs">Hide ✕</button>
+          </div>
+
+          <div class="pricing-tiers-grid">
+            <div class="price-tier-card">
+              <span class="mono-label">FRIENDS &amp; FAMILY</span>
+              <strong id="price-friends-batch" class="price-big">$0.00</strong>
+              <span id="price-friends-unit" class="price-sub">$0.00 each</span>
+              <span id="price-friends-profit" class="price-profit">Covers costs + small buffer</span>
+            </div>
+            <div class="price-tier-card tier-recommended">
+              <span class="mono-label accent-label">FAIR / COTTAGE BAKERY</span>
+              <strong id="price-standard-batch" class="price-big">$0.00</strong>
+              <span id="price-standard-unit" class="price-sub">$0.00 each</span>
+              <span id="price-standard-profit" class="price-profit">Covers costs + your time</span>
+            </div>
+            <div class="price-tier-card">
+              <span class="mono-label">ARTISAN / MARKET</span>
+              <strong id="price-artisan-batch" class="price-big">$0.00</strong>
+              <span id="price-artisan-unit" class="price-sub">$0.00 each</span>
+              <span id="price-artisan-profit" class="price-profit">Retail bakery benchmark</span>
+            </div>
+          </div>
+
+          <div class="pricing-inputs-row">
+            <div class="form-field">
+              <label class="field-label" for="input-price-handson">Active Hands-On Time (min)</label>
+              <input type="number" id="input-price-handson" min="0" max="300" step="5" value="30" />
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="input-price-rate">Your Time Rate ($/hr)</label>
+              <input type="number" id="input-price-rate" min="0" max="150" step="1" value="20" />
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="input-price-pack">Packaging, Pan &amp; Oven ($)</label>
+              <input type="number" id="input-price-pack" min="0" max="50" step="0.25" value="1.25" />
+            </div>
+          </div>
+
+          <div class="pricing-cost-summary">
+            <span id="price-cost-ingredients" class="mono-label">INGREDIENTS: $0.00</span>
+            <span id="price-cost-pack" class="mono-label">PACKAGING/OVEN: $1.25</span>
+            <span id="price-cost-labor" class="mono-label">LABOR: $10.00</span>
+          </div>
+
+          <details class="pricing-breakdown-details">
+            <summary class="micro-link">View ingredient-by-ingredient cost breakdown</summary>
+            <div id="pricing-breakdown-list" class="pricing-breakdown-list"></div>
+          </details>
+        </div>
+
+        <!-- COLLAPSIBLE: Customize Formula, Starter / Poolish & Ingredients -->
+        <div id="formula-editor-panel" class="editor-drawer hidden">
+          <div class="editor-drawer-head">
+            <div>
+              <h3 class="mono-label accent-label">CUSTOMIZE FORMULA &amp; RATIOS</h3>
+              <p class="muted">Add a poolish or biga, swap flours, or adjust any baker's percentage.</p>
+            </div>
+            <button id="btn-close-editor" class="btn-outline btn-xs">Done ✕</button>
+          </div>
+
+          <div class="editor-section">
+            <div class="editor-section-head">
+              <span class="mono-label">STARTER / POOLISH / BIGA</span>
+            </div>
+            <div class="preferment-controls">
+              <div class="form-field">
+                <label class="field-label" for="pref-type">Method</label>
+                <select id="pref-type">
+                  <option value="none">None (Direct Dough)</option>
+                  <option value="levain">Active Sourdough Starter / Levain</option>
+                  <option value="poolish">Create a Poolish (Liquid)</option>
+                  <option value="biga">Create a Biga (Stiff)</option>
+                </select>
+              </div>
+              <div class="form-field" id="pref-pct-wrap">
+                <label class="field-label" for="pref-pct">Amount <span id="pref-pct-val" class="mono accent-text">20%</span></label>
+                <input type="range" id="pref-pct" min="5" max="60" step="1" value="20" />
+              </div>
+              <div class="form-field" id="pref-hyd-wrap">
+                <label class="field-label" for="pref-hyd">Hydration <span id="pref-hyd-val" class="mono accent-text">100%</span></label>
+                <input type="range" id="pref-hyd" min="45" max="125" step="5" value="100" />
+              </div>
+            </div>
+            <p id="pref-seed-note" class="seed-note hidden"></p>
+          </div>
+
+          <div class="editor-section">
+            <div class="editor-section-head">
+              <span class="mono-label">FLOUR BLEND (TOTAL = 100%)</span>
+              <button id="btn-add-flour" class="micro-link">+ Add Flour</button>
+            </div>
+            <div id="flour-list" class="ingredient-editor-list"></div>
+            <div id="flour-sum-bar" class="flour-sum-bar hidden">
+              <span id="flour-sum-text"></span>
+              <button id="btn-normalize-flours" class="btn-outline btn-xs">Normalize to 100%</button>
+            </div>
+          </div>
+
+          <div class="editor-section">
+            <div class="editor-section-head">
+              <span class="mono-label">LIQUIDS, SALT, FATS &amp; ENRICHMENTS</span>
+              <button id="btn-add-ingredient" class="micro-link">+ Add Ingredient</button>
+            </div>
+            <div id="ingredient-list" class="ingredient-editor-list"></div>
+          </div>
+        </div>
+
+        <!-- STEP-BY-STEP INSTRUCTIONS (Clean Editorial Hairline List) -->
+        <div class="instructions-block">
+          <div class="instructions-head">
+            <h2 class="section-editorial-title">How to make it<span class="accent-dot">.</span></h2>
+            <button id="btn-open-full-schedule" class="micro-link">Open clock schedule →</button>
+          </div>
+          <div id="recipe-instructions-list" class="instructions-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: TIMELINE & TIMERS ==================== -->
+      <section id="tab-timeline" class="tab-panel">
+        <div class="hero-header">
+          <h1 class="hero-title">Bake timeline<span class="accent-dot">.</span></h1>
+          <p class="hero-sub">Schedule forward from start time or backward from when you want to eat.</p>
+        </div>
+
+        <div class="card-flat">
+          <div class="planner-controls">
+            <div class="form-field">
+              <label class="mono-label">SCHEDULE MODE</label>
+              <div class="segmented" id="schedule-mode-toggle">
+                <button class="seg-btn active" data-sched="start">Start At</button>
+                <button class="seg-btn" data-sched="ready">Ready By</button>
+              </div>
+            </div>
+            <div class="form-field">
+              <label class="mono-label" for="schedule-time-input">TIME</label>
+              <input type="time" id="schedule-time-input" value="08:00" />
+            </div>
+            <div class="form-field">
+              <label class="mono-label" for="ambient-temp-input">ROOM TEMP (<span class="temp-unit-label">°F</span>)</label>
+              <input type="number" id="ambient-temp-input" min="45" max="105" value="72" />
+            </div>
+          </div>
+          <div class="planner-summary-row">
+            <span class="mono-label" id="timeline-total-dur">TOTAL: 0H</span>
+            <span class="mono-label" id="timeline-window">-- → --</span>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-add-step" class="btn-outline btn-xs">+ Add Step</button>
+              <button id="btn-test-chime" class="btn-outline btn-xs">🔔 Test Sound</button>
+            </div>
+          </div>
+          <p id="temp-guidance-banner" class="muted" style="margin-top:10px;"></p>
+        </div>
+
+        <div id="timeline-steps-list" class="timeline-list"></div>
+      </section>
+
+      <!-- ==================== TAB 3: CUSTOM FORMULAS ==================== -->
+      <section id="tab-custom" class="tab-panel">
+        <div class="hero-header hero-row">
+          <div>
+            <h1 class="hero-title">Saved formulas<span class="accent-dot">.</span></h1>
+            <p class="hero-sub">Your custom dough ratios and flour blends stored on the server.</p>
+          </div>
+          <button id="btn-new-blank-formula" class="btn-solid">+ New Formula</button>
+        </div>
+        <div id="custom-recipes-grid" class="cards-grid"></div>
+      </section>
+
+      <!-- ==================== TAB 4: BAKER'S LOG ==================== -->
+      <section id="tab-log" class="tab-panel">
+        <div class="hero-header hero-row">
+          <div>
+            <h1 class="hero-title">Baker's log<span class="accent-dot">.</span></h1>
+            <p class="hero-sub">Track room temp, flour brands, oven setup, and crumb notes.</p>
+          </div>
+          <button id="btn-new-log" class="btn-solid">+ Log Bake</button>
+        </div>
+
+        <div class="log-filters">
+          <input type="search" id="log-search" placeholder="Search recipe, flour brand, or notes..." />
+          <select id="log-cat-filter">
+            <option value="all">All Categories</option>
+            <option value="lean">Lean Breads</option>
+            <option value="pizza">Pizza</option>
+            <option value="enriched">Enriched Doughs</option>
+            <option value="flatbread">Flatbreads</option>
+            <option value="pasta">Pasta &amp; Noodles</option>
+            <option value="pastry">Pastry</option>
+          </select>
+        </div>
+
+        <div id="bakers-log-list" class="log-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Save Custom Formula Modal -->
+  <div id="modal-save-formula" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="mono-label accent-label">SAVE CUSTOM FORMULA</h3>
+        <button class="btn-close" data-close-modal="modal-save-formula">✕</button>
+      </div>
+      <form id="form-save-formula" class="modal-body">
+        <input type="hidden" id="save-formula-id" />
+        <div class="form-field">
+          <label class="field-label" for="save-formula-name">Formula Name</label>
+          <input type="text" id="save-formula-name" required placeholder="e.g., Weekend 78% Sourdough" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label class="field-label" for="save-formula-cat">Category</label>
+            <select id="save-formula-cat">
+              <option value="lean">Lean Breads</option>
+              <option value="pizza">Pizza</option>
+              <option value="enriched">Enriched Doughs</option>
+              <option value="flatbread">Flatbreads</option>
+              <option value="pasta">Pasta &amp; Noodles</option>
+              <option value="pastry">Pastry</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="save-formula-oven">Oven Temp (°F)</label>
+            <input type="number" id="save-formula-oven" min="150" max="950" value="475" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="save-formula-surface">Bake Surface / Vessel</label>
+          <input type="text" id="save-formula-surface" placeholder="e.g., Baking Steel, Dutch Oven" />
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="save-formula-desc">Method Summary</label>
+          <textarea id="save-formula-desc" rows="3" placeholder="Short note shown in the callout box..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" data-close-modal="modal-save-formula">Cancel</button>
+          <button type="submit" class="btn-solid">Save Formula</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Baker's Log Modal -->
+  <div id="modal-log-bake" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-log-title" class="mono-label accent-label">LOG A BAKE</h3>
+        <button class="btn-close" data-close-modal="modal-log-bake">✕</button>
+      </div>
+      <form id="form-log-bake" class="modal-body">
+        <input type="hidden" id="log-id" />
+        <div class="form-row-2">
+          <div class="form-field">
+            <label class="field-label" for="log-date">Bake Date</label>
+            <input type="date" id="log-date" required />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="log-category">Category</label>
+            <select id="log-category">
+              <option value="lean">Lean Breads</option>
+              <option value="pizza">Pizza</option>
+              <option value="enriched">Enriched Doughs</option>
+              <option value="flatbread">Flatbreads</option>
+              <option value="pasta">Pasta &amp; Noodles</option>
+              <option value="pastry">Pastry</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="log-recipe-name">Recipe / Formula Name</label>
+          <input type="text" id="log-recipe-name" required placeholder="e.g., Country Sourdough Boule" />
+        </div>
+        <div class="form-row-3">
+          <div class="form-field">
+            <label class="field-label" for="log-hydration">Hydration %</label>
+            <input type="number" id="log-hydration" step="0.5" min="0" max="200" />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="log-total-weight">Total Dough (g)</label>
+            <input type="number" id="log-total-weight" step="1" min="0" />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="log-rating">Rating</label>
+            <select id="log-rating">
+              <option value="5">★★★★★ (5)</option>
+              <option value="4">★★★★☆ (4)</option>
+              <option value="3">★★★☆☆ (3)</option>
+              <option value="2">★★☆☆☆ (2)</option>
+              <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label class="field-label" for="log-ambient-temp">Room Temp (°F)</label>
+            <input type="number" id="log-ambient-temp" value="72" />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="log-dough-temp">Dough Temp (°F)</label>
+            <input type="number" id="log-dough-temp" placeholder="e.g., 77" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="log-flour-brand">Flour Brand(s)</label>
+          <input type="text" id="log-flour-brand" placeholder="e.g., King Arthur Bread, Caputo 00" />
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="log-oven-setup">Oven Temp &amp; Surface</label>
+          <input type="text" id="log-oven-setup" placeholder="e.g., Dutch Oven 475°F" />
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="log-notes">Bake Notes</label>
+          <textarea id="log-notes" rows="3" placeholder="Crumb, crust, fermentation timing, next tweaks..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" data-close-modal="modal-log-bake">Cancel</button>
+          <button type="submit" class="btn-solid">Save Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Recipe Modal (URL, Paste Text, or Upload File) -->
+  <div id="modal-import-recipe" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="mono-label accent-label">IMPORT BREAD RECIPE → BAKER'S %</h3>
+        <button class="btn-close" data-close-modal="modal-import-recipe">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="segmented" id="import-mode-toggle" style="align-self:flex-start;">
+          <button type="button" class="seg-btn active" data-import-mode="file">PDF / Screenshot</button>
+          <button type="button" class="seg-btn" data-import-mode="url">From URL</button>
+          <button type="button" class="seg-btn" data-import-mode="text">Paste Text</button>
+        </div>
+
+        <!-- Mode 1: PDF / Screenshot / Photo Upload (or Ctrl+V Paste Image!) -->
+        <form id="form-import-file" class="import-pane">
+          <div class="form-field" style="margin-bottom:10px;">
+            <label class="field-label" for="import-file-title">Recipe Name (Optional)</label>
+            <input type="text" id="import-file-title" placeholder="Auto-detected from filename or recipe text" />
+          </div>
+          <label id="file-drop-zone" class="file-drop-zone">
+            <span class="drop-zone-title">Drop a PDF or Screenshot here, click to browse, or press Ctrl+V to paste an image</span>
+            <span class="drop-zone-sub">Supports .PDF, .PNG, .JPG, .WEBP, .TXT, .MD • Runs 100% locally on your Pi 5</span>
+            <input type="file" id="input-import-any-file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,application/pdf,image/*" hidden />
+          </label>
+          <div id="import-file-status" class="muted hidden" style="margin-top:8px; font-family:var(--font-mono); font-size:0.78rem;"></div>
+        </form>
+
+        <!-- Mode 2: URL -->
+        <form id="form-import-url" class="import-pane hidden">
+          <div class="form-field">
+            <label class="field-label" for="import-url-input">Recipe Website URL</label>
+            <input type="text" id="import-url-input" placeholder="https://www.kingarthurbaking.com/recipes/..." required />
+          </div>
+          <p class="muted" style="font-size:0.8rem; margin-top:6px;">Works with King Arthur, Serious Eats, The Perfect Loaf, Allrecipes, and most recipe blogs.</p>
+          <div class="modal-footer">
+            <button type="submit" id="btn-submit-url" class="btn-solid">Fetch &amp; Convert</button>
+          </div>
+        </form>
+
+        <!-- Mode 3: Paste Text -->
+        <form id="form-import-text" class="import-pane hidden">
+          <div class="form-field" style="margin-bottom:10px;">
+            <label class="field-label" for="import-text-title">Recipe Name (Optional)</label>
+            <input type="text" id="import-text-title" placeholder="e.g., Jalapeño Cheddar Sourdough" />
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="import-text-area">Paste Ingredients &amp; Instructions</label>
+            <textarea id="import-text-area" rows="8" required placeholder="Ingredients:
+500g bread flour
+350g warm water
+100g active sourdough starter
+10g sea salt
+100g sharp cheddar, cubed
+
+Instructions:
+1. Mix flour, water, and starter. Rest 30 minutes..."></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" id="btn-submit-text" class="btn-solid">Convert to Baker's %</button>
+          </div>
+        </form>
+
+        <div id="import-error-box" class="warning-banner hidden"></div>
+
+        <!-- Parsed Preview Box -->
+        <div id="import-preview-box" class="import-preview hidden">
+          <span class="mono-label accent-label">READY TO LOAD</span>
+          <h4 id="import-preview-title" style="margin:4px 0 6px;"></h4>
+          <div id="import-preview-stats" class="log-chips" style="margin-bottom:10px;"></div>
+          <div id="import-preview-skipped" class="muted hidden" style="font-size:0.78rem; margin-bottom:10px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btn-import-load" class="btn-outline btn-xs">Load into Calculator</button>
+            <button type="button" id="btn-import-load-save" class="btn-solid btn-xs">Load &amp; Save Formula</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Management & Network Modal -->
+  <div id="modal-data" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="mono-label accent-label">BACKUP &amp; NETWORK LINKS</h3>
+        <button class="btn-close" data-close-modal="modal-data">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <span class="mono-label">FLEET ACCESS URLS</span>
+          <div id="network-links-list" class="network-list">Loading...</div>
+        </div>
+        <hr class="subtle-hr" />
+        <div>
+          <span class="mono-label">BACKUP &amp; RESTORE</span>
+          <p class="muted" style="margin:6px 0 12px;">Stored atomically in <code>data/personal-chef.json</code>.</p>
+          <div class="data-actions-row">
+            <a href="/api/export-backup" class="btn-solid btn-xs">Export JSON</a>
+            <label class="btn-outline btn-xs file-btn">
+              Import Backup
+              <input type="file" id="input-import-backup" accept="application/json" hidden />
+            </label>
+            <button id="btn-reset-seed" class="btn-danger-outline btn-xs">Reset Seed</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/engine.js"></script>
+  <script src="/presets.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
